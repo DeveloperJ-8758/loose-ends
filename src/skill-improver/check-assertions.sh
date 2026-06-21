@@ -40,6 +40,11 @@ for i in $(seq 0 $((TOTAL - 1))); do
     regex_match)
       echo "$OUTPUT" | grep -qE -- "$VALUE" && RESULT=true
       ;;
+    min_occurrences)
+      COUNT=$(jq -r ".[$i].count // 1" "$ASSERTIONS_FILE")
+      ACTUAL=$(echo "$OUTPUT" | grep -cE -- "$VALUE" || true)
+      [ "$ACTUAL" -ge "$COUNT" ] && RESULT=true
+      ;;
     starts_with)
       VALUE_LOWER=$(echo "$VALUE" | tr '[:upper:]' '[:lower:]')
       [[ "$OUTPUT_LOWER" == "$VALUE_LOWER"* ]] && RESULT=true

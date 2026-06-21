@@ -53,7 +53,7 @@
         {"id": "multi_creates_bug_task", "type": "regex_match", "value": "backlog task create.*([Cc]SS|[Ll]ogin|[Gg]litch|[Mm]obile)", "description": "Creates separate bug task for the CSS issue"},
         {"id": "multi_bug_labeled", "type": "regex_match", "value": "label.*bug|BUG:|[[:space:]]-l[[:space:]]*bug", "description": "Bug task is labeled/tagged as bug"},
         {"id": "multi_sets_in_progress", "type": "regex_match", "value": "In Progress|status.*in.progress", "description": "Moves feature task to In Progress"},
-        {"id": "multi_two_tasks", "type": "regex_match", "value": "backlog task create.*\\n.*backlog task create|backlog task create.*backlog task create", "description": "Creates two separate tasks, not one combined"}
+        {"id": "multi_two_tasks", "type": "min_occurrences", "value": "backlog task create", "count": 2, "description": "Creates two separate tasks, not one combined"}
       ]
     },
     {
@@ -71,7 +71,7 @@
       "query": "Break down the user notification system into smaller tasks",
       "context": "Developer wants to decompose a large feature",
       "assertions": [
-        {"id": "decompose_creates_multiple", "type": "regex_match", "value": "(backlog task create.*){2,}", "description": "Creates multiple sub-tasks"},
+        {"id": "decompose_creates_multiple", "type": "min_occurrences", "value": "backlog task create", "count": 2, "description": "Creates multiple sub-tasks"},
         {"id": "decompose_each_has_ac", "type": "regex_match", "value": "--ac", "description": "Each task has acceptance criteria"},
         {"id": "decompose_small_scope", "type": "regex_match", "value": "[Oo]ne session|[Ss]ingle session|[Ss]mall.*task|[Cc]ompletable.*session", "description": "Tasks are scoped to be completable in one session"},
         {"id": "decompose_has_descriptions", "type": "contains", "value": " -d ", "description": "Each task has a description with context"}

@@ -295,6 +295,30 @@ Each assertion in an eval file is binary — it either passes or fails. This doc
 
 ---
 
+## min_occurrences
+
+**What it checks:** A regex pattern matches at least N lines of the output.
+
+**`value`:** Regex string to match (extended POSIX, line-oriented).
+
+**`count`:** Number — minimum number of matching lines required (default 1).
+
+**Passes when:** The number of lines matching the pattern is >= `count`.
+
+**Common use cases:** Verify the output performs a repeated action — e.g. emits two or more `backlog task create` commands when decomposing work or handling a multi-intent request. Use this instead of `regex_match` whenever the requirement is "happens at least N times," since `regex_match` is line-oriented and cannot count occurrences across lines.
+
+```json
+{
+  "id": "creates_multiple_tasks",
+  "type": "min_occurrences",
+  "value": "backlog task create",
+  "count": 2,
+  "description": "Creates at least two separate tasks"
+}
+```
+
+---
+
 ## Quick Reference Table
 
 | Type | Value | Passes when |
@@ -313,3 +337,4 @@ Each assertion in an eval file is binary — it either passes or fails. This doc
 | `has_numbered_list` | (none) | Output contains `1.` style numbered list |
 | `has_bullet_list` | (none) | Output contains `- ` or `* ` bullet list |
 | `line_count_equals` | number | Exactly N lines |
+| `min_occurrences` | regex string (+ `count`) | At least `count` lines match the pattern |

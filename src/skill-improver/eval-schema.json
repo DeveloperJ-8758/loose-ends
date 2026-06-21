@@ -59,16 +59,21 @@
                     "has_heading",
                     "has_numbered_list",
                     "has_bullet_list",
-                    "line_count_equals"
+                    "line_count_equals",
+                    "min_occurrences"
                   ],
                   "description": "Type of assertion to perform"
                 },
                 "value": {
-                  "description": "Type-dependent check value. String for text checks, number for count checks, regex string for regex_match. Omit for boolean presence checks (has_code_block, has_numbered_list, has_bullet_list).",
+                  "description": "Type-dependent check value. String for text checks, number for count checks, regex string for regex_match and min_occurrences. Omit for boolean presence checks (has_code_block, has_numbered_list, has_bullet_list).",
                   "oneOf": [
                     { "type": "string" },
                     { "type": "number" }
                   ]
+                },
+                "count": {
+                  "type": "number",
+                  "description": "For min_occurrences: minimum number of matching lines required (default 1)"
                 },
                 "description": {
                   "type": "string",
