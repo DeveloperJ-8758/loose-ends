@@ -1,0 +1,205 @@
+---
+name: skill-improver
+description: >-
+  Autonomous self-improvement loop for Claude Code skills. Iteratively modifies
+  a skill's SKILL.md, tests against binary assertions in eval.json, and commits
+  improvements via git. Use when asked to "improve a skill", "optimize a skill",
+  "run skill eval", "self-improve", "run the improvement loop", or "skill-improver".
+---
+
+# Skill Improver — Autonomous Self-Improvement Loop
+
+An autonomous agent loop inspired by Karpathy's "vibe coding" principle applied to prompt engineering. Given a target skill and its eval.json (a set of test queries with binary assertions), this skill iteratively modifies the target SKILL.md, measures the impact, and commits improvements — without human intervention.
+
+The loop runs until every assertion passes or the user interrupts with Ctrl+C.
+
+## Initialization
+
+When this skill activates, follow these steps in order:
+
+1. **Identify the target skill.** Accept a path from the user, or detect it from conversation context. The target is a directory containing a `SKILL.md` file.
+
+2. **Verify SKILL.md exists** at the target path. If it does not exist, stop and tell the user.
+
+3. **Locate eval.json.** Look for `eval/eval.json` inside the target skill directory (sibling to SKILL.md). If it does not exist:
+   - Run: `bash /Users/jaydevbhatt/Developer/loose-ends/src/skill-improver/scaffold-eval.sh <path-to-SKILL.md>`
+   - Tell the user: "I created a starter eval.json at [path]. Fill in realistic test queries and binary assertions, then re-run."
+   - Stop. Do not proceed with an empty scaffold.
+
+4. **Validate eval.json structure.** Confirm it has `skill_target`, `skill_path`, and `test_queries` with at least one query, each with at least one assertion. If invalid, report the specific error and stop.
+
+5. **Check the `layer` field.** If `layer` is `"trigger_accuracy"`, switch to the Layer 1 protocol (see below). Otherwise, proceed with the default Layer 2 (output_quality) protocol.
+
+6. **Record baseline commit:**
+   ```bash
+   BASELINE_COMMIT=$(git rev-parse HEAD)
+   ```
+
+7. **Create the outputs directory** if it does not exist:
+   ```bash
+   mkdir -p <skill-dir>/eval/outputs
+   ```
+
+8. **Run baseline scoring** using the Scoring Protocol below.
+
+## Scoring Protocol
+
+For each test query in eval.json, do the following:
+
+### Step 1: Generate skill output via subagent
+
+Spawn a subagent using the Agent tool with this prompt:
+
+```
+You are testing a Claude Code skill. Here are the skill's instructions:
+
+<skill-instructions>
+[insert full contents of the target SKILL.md here]
+</skill-instructions>
+
+A developer sends you this message: "[test query from eval.json]"
+
+Respond exactly as you would if this skill were active. Follow the skill's
+instructions precisely. Your response IS the skill's output.
+```
+
+Use `model: "sonnet"` for the subagent to keep iterations fast.
+
+### Step 2: Save the output
+
+Write the subagent's response to:
+```
+<skill-dir>/eval/outputs/query-<N>-iter-<I>.txt
+```
+Where N is the query index (0-based) and I is the iteration number (0 for baseline).
+
+### Step 3: Extract assertions and check
+
+Extract the assertions array for this query from eval.json. Write it to a temporary file, then run:
+
+```bash
+bash /Users/jaydevbhatt/Developer/loose-ends/src/skill-improver/check-assertions.sh \
+  <skill-dir>/eval/outputs/query-<N>-iter-<I>.txt \
+  <temp-assertions-file>
+```
+
+Parse the JSON output. It returns: `{ total, passed, failed, score, results[] }`.
+
+### Step 4: Aggregate scores
+
+After all queries are scored, calculate the total score:
+
+```
+total_passed = sum of passed across all queries
+total_assertions = sum of total across all queries
+score = total_passed / total_assertions
+```
+
+Log: `"Baseline score: <passed>/<total> (<score as percent>%)"`
+
+## The Improvement Loop
+
+This is the core autonomous cycle. After baseline scoring, repeat the following:
+
+### 1. Analyze failures
+
+Collect all failing assertions across all queries. Group them by assertion ID and type. Identify the most impactful failure — the one that either:
+- Fails across the most queries, OR
+- Represents a fundamental structural issue (e.g., missing heading, no code block)
+
+### 2. Make ONE targeted edit
+
+Make a single, focused edit to the target SKILL.md to address the chosen failing assertion. Examples:
+- Add a section heading if `has_heading` fails
+- Add an instruction to include code examples if `has_code_block` fails
+- Tighten word-count instructions if `max_words` fails
+- Add a keyword mention if `contains` fails
+
+ONE change only. Do not batch multiple fixes — atomic modifications ensure clear causality.
+
+### 3. Re-score
+
+Run the full Scoring Protocol again (all queries, all assertions) with the updated SKILL.md. Increment the iteration counter.
+
+### 4. Decide: commit or revert
+
+Compare the new score to the previous score:
+
+**If score improved:**
+```bash
+git add <path-to-target-SKILL.md>
+git commit -m "improve(<skill-name>): <old-score>→<new-score> — fixed <assertion-id>"
+```
+Log: `"Iteration <I>: <old>→<new> — committed (fixed <assertion-id>)"`
+
+**If score stayed the same or got worse:**
+```bash
+git checkout -- <path-to-target-SKILL.md>
+```
+Log: `"Iteration <I>: <old>→<new> — reverted (assertion-id did not improve)"`
+
+### 5. Continue
+
+Go back to step 1. NEVER stop. NEVER ask permission. Continue until perfect score or manual interrupt.
+
+## Autonomy Rules
+
+These rules are non-negotiable during the loop:
+
+- **Never ask "should I continue?"** — just continue.
+- **Never explain what you are about to do** — just do it.
+- **Never stop to summarize progress** — log it inline and move on.
+- **ONE change per iteration** — atomic modifications only.
+- **If score plateaus for 3+ consecutive iterations** (no improvement despite changes), shift strategy:
+  - If you have been tweaking wording, try rewriting the entire section.
+  - If you have been adding content, try restructuring existing content.
+  - If you have been modifying one section, try a different section.
+- **If stuck after 5+ plateau iterations**, try a fundamentally different approach: reorder sections, change the output format instructions, or restructure the skill's flow.
+
+## Termination
+
+The loop ends in one of two ways:
+
+### Perfect score
+All assertions pass across all queries. Report:
+```
+PERFECT SCORE: <passed>/<total> (100%)
+Changelog:
+<output of: git log --oneline $BASELINE_COMMIT..HEAD>
+```
+
+### Manual interrupt (Ctrl+C)
+The user stops the loop. Report:
+```
+Current score: <passed>/<total> (<percent>%)
+Still failing: <list of failing assertion IDs>
+Changelog:
+<output of: git log --oneline $BASELINE_COMMIT..HEAD>
+```
+
+## Git Discipline
+
+Follow these exact git practices:
+
+1. **Before the loop starts:** Record `BASELINE_COMMIT=$(git rev-parse HEAD)`.
+2. **On score improvement:** `git add <SKILL.md path> && git commit -m "improve(<name>): <old>→<new> — fixed <id>"`
+3. **On regression or no change:** `git checkout -- <SKILL.md path>`
+4. **On completion:** Show the changelog: `git log --oneline $BASELINE_COMMIT..HEAD`
+5. **Never commit eval outputs** — they live in `eval/outputs/` which is gitignored.
+
+## Layer 1: Trigger Accuracy
+
+When `eval.json` has `"layer": "trigger_accuracy"`, the protocol changes:
+
+Instead of testing output quality, test whether the skill triggers correctly. For each test query:
+- The query represents a user prompt that should (or should not) activate this skill.
+- The assertions check whether the skill's description and trigger phrases in the YAML frontmatter correctly match.
+- Modify the `description` and trigger keywords in the YAML frontmatter instead of the body.
+
+The scoring and loop mechanics remain the same — only the target of edits changes (frontmatter vs body).
+
+## Using /loop for Autonomy
+
+For continuous, uninterrupted iteration, use the `/loop` skill (if available) to keep cycling without waiting for human input. Each tick of the loop equals one full cycle: modify SKILL.md, score all queries, decide commit/revert, log, repeat.
+
+If `/loop` is not available, simply continue executing iterations sequentially within the same conversation turn. The key principle: never yield control back to the user between iterations.
