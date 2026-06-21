@@ -1,0 +1,21 @@
+{
+  "skill_target": "loose-ends",
+  "skill_path": ".claude/skills/loose-ends/SKILL.md",
+  "layer": "trigger_accuracy",
+  "test_queries": [
+    {"query": "Track this bug I found in the auth module", "should_trigger": true},
+    {"query": "Add a task for the refactoring work", "should_trigger": true},
+    {"query": "What's left to do on this project?", "should_trigger": true},
+    {"query": "Mark the login feature as done", "should_trigger": true},
+    {"query": "Where did we leave off last session?", "should_trigger": true},
+    {"query": "Log this issue — the deploy script fails on ARM", "should_trigger": true},
+    {"query": "Show me what's pending", "should_trigger": true},
+    {"query": "Plan this work into smaller pieces", "should_trigger": true},
+    {"query": "Create the backlog for this sprint", "should_trigger": true},
+    {"query": "What's the weather like today?", "should_trigger": false},
+    {"query": "Explain how React hooks work", "should_trigger": false},
+    {"query": "Write a SQL query to count active users", "should_trigger": false},
+    {"query": "Optimize this function for performance", "should_trigger": false},
+    {"query": "How do I set up Docker for this project?", "should_trigger": false}
+  ]
+}

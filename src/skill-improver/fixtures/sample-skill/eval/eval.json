@@ -1,0 +1,17 @@
+{
+  "skill_target": "sample-skill",
+  "skill_path": "src/skill-improver/fixtures/sample-skill/SKILL.md",
+  "layer": "output_quality",
+  "test_queries": [
+    {
+      "query": "How do I use this skill?",
+      "assertions": [
+        {"id": "has_steps", "type": "has_numbered_list", "description": "Output has numbered steps"},
+        {"id": "has_example", "type": "has_code_block", "description": "Output includes code example"},
+        {"id": "not_too_short", "type": "min_words", "value": 50, "description": "Output is substantive"},
+        {"id": "not_too_long", "type": "max_words", "value": 300, "description": "Output is concise"},
+        {"id": "no_todo", "type": "not_contains", "value": "TODO", "description": "No TODO placeholders"}
+      ]
+    }
+  ]
+}

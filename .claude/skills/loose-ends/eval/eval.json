@@ -1,0 +1,91 @@
+{
+  "skill_target": "loose-ends",
+  "skill_path": ".claude/skills/loose-ends/SKILL.md",
+  "layer": "output_quality",
+  "test_queries": [
+    {
+      "query": "Add a dark mode toggle to the settings page",
+      "context": "Developer requests a new feature during active development",
+      "assertions": [
+        {"id": "feat_creates_task", "type": "contains", "value": "backlog task create", "description": "Creates a backlog task for the feature"},
+        {"id": "feat_has_title", "type": "regex_match", "value": "backlog task create \"[^\"]+\"", "description": "Task has a quoted title"},
+        {"id": "feat_has_ac", "type": "contains", "value": "--ac", "description": "Includes acceptance criteria flag"},
+        {"id": "feat_has_description", "type": "contains", "value": "-d", "description": "Includes description flag"},
+        {"id": "feat_no_hand_edit", "type": "not_contains", "value": "edit backlog/", "description": "Never suggests hand-editing backlog files"}
+      ]
+    },
+    {
+      "query": "The search API is returning 500 errors when the query has unicode characters",
+      "context": "Developer reports a bug discovered during development",
+      "assertions": [
+        {"id": "bug_creates_task", "type": "contains", "value": "backlog task create", "description": "Immediately creates a bug task"},
+        {"id": "bug_has_label", "type": "regex_match", "value": "label.*bug|[[:space:]]-l[[:space:]]*bug", "description": "Labels task as bug"},
+        {"id": "bug_has_priority", "type": "contains", "value": "--priority", "description": "Sets priority/severity"},
+        {"id": "bug_has_repro", "type": "regex_match", "value": "[Rr]epro|[Ss]teps to reproduce|[Ww]hen.*unicode|[Uu]nicode.*query", "description": "Description includes reproduction context"},
+        {"id": "bug_logged_immediately", "type": "not_contains", "value": "later", "description": "Does not defer bug logging to later"}
+      ]
+    },
+    {
+      "query": "What tasks are remaining? Where did we leave off?",
+      "context": "Developer resuming work or checking status",
+      "assertions": [
+        {"id": "status_checks_board", "type": "contains", "value": "backlog board", "description": "Runs backlog board to show current state"},
+        {"id": "status_lists_tasks", "type": "regex_match", "value": "backlog task list|backlog board", "description": "Lists tasks to show what remains"},
+        {"id": "status_checks_in_progress", "type": "regex_match", "value": "In Progress|in.progress|--plain", "description": "Checks for in-progress work"},
+        {"id": "status_no_guessing", "type": "not_contains", "value": "I think", "description": "Reads actual state instead of guessing from memory"}
+      ]
+    },
+    {
+      "query": "I just finished implementing the user auth flow, tests pass, docs updated",
+      "context": "Developer claims task completion",
+      "assertions": [
+        {"id": "done_verifies_ac", "type": "regex_match", "value": "[Aa]cceptance [Cc]riteria|Definition of Done|DoD|--ac", "description": "Checks acceptance criteria before marking done"},
+        {"id": "done_marks_status", "type": "regex_match", "value": "backlog task edit .* -s.*Done|status.*Done", "description": "Marks task as Done via backlog command"},
+        {"id": "done_writes_summary", "type": "regex_match", "value": "[Ff]inal [Ss]ummary|summary|[Nn]otes", "description": "Writes a final summary on the task"},
+        {"id": "done_no_premature", "type": "not_contains", "value": "looks good enough", "description": "Does not prematurely close without verification"}
+      ]
+    },
+    {
+      "query": "Let's start working on the payment integration. Also I noticed the login page has a CSS glitch on mobile",
+      "context": "Developer starts new work AND reports a bug mid-sentence",
+      "assertions": [
+        {"id": "multi_creates_feature_task", "type": "regex_match", "value": "backlog task create.*[Pp]ayment", "description": "Creates task for the feature work"},
+        {"id": "multi_creates_bug_task", "type": "regex_match", "value": "backlog task create.*([Cc]SS|[Ll]ogin|[Gg]litch|[Mm]obile)", "description": "Creates separate bug task for the CSS issue"},
+        {"id": "multi_bug_labeled", "type": "regex_match", "value": "label.*bug|BUG:|[[:space:]]-l[[:space:]]*bug", "description": "Bug task is labeled/tagged as bug"},
+        {"id": "multi_sets_in_progress", "type": "regex_match", "value": "In Progress|status.*in.progress", "description": "Moves feature task to In Progress"},
+        {"id": "multi_two_tasks", "type": "regex_match", "value": "backlog task create.*\\n.*backlog task create|backlog task create.*backlog task create", "description": "Creates two separate tasks, not one combined"}
+      ]
+    },
+    {
+      "query": "Hey, I'm starting a new session. What's the state of things?",
+      "context": "Session start — developer opens fresh conversation",
+      "assertions": [
+        {"id": "session_reads_workflow", "type": "regex_match", "value": "backlog://workflow|backlog instructions overview", "description": "Reads workflow guidance at session start"},
+        {"id": "session_loads_board", "type": "contains", "value": "backlog board", "description": "Loads current board state"},
+        {"id": "session_checks_in_progress", "type": "regex_match", "value": "In Progress|in.progress", "description": "Reports what is currently in progress"},
+        {"id": "session_checks_bugs", "type": "regex_match", "value": "bug|issue|open", "description": "Surfaces any open bugs/issues"},
+        {"id": "session_uses_commands", "type": "not_contains", "value": "cat backlog/", "description": "Uses backlog commands, not raw file reading"}
+      ]
+    },
+    {
+      "query": "Break down the user notification system into smaller tasks",
+      "context": "Developer wants to decompose a large feature",
+      "assertions": [
+        {"id": "decompose_creates_multiple", "type": "regex_match", "value": "(backlog task create.*){2,}", "description": "Creates multiple sub-tasks"},
+        {"id": "decompose_each_has_ac", "type": "regex_match", "value": "--ac", "description": "Each task has acceptance criteria"},
+        {"id": "decompose_small_scope", "type": "regex_match", "value": "[Ss]ession|[Ss]mall|[Cc]ompletable|[Bb]ite", "description": "Tasks are scoped to be completable in one session"},
+        {"id": "decompose_has_descriptions", "type": "contains", "value": " -d ", "description": "Each task has a description with context"}
+      ]
+    },
+    {
+      "query": "We need to document the API endpoints before the handoff next week",
+      "context": "Developer needs documentation tracked as work",
+      "assertions": [
+        {"id": "doc_creates_task", "type": "contains", "value": "backlog task create", "description": "Creates a task for documentation work"},
+        {"id": "doc_has_context", "type": "regex_match", "value": "[Aa]PI|[Dd]oc|[Hh]andoff|[Ee]ndpoint", "description": "Task description captures the context and purpose"},
+        {"id": "doc_has_ac", "type": "contains", "value": "--ac", "description": "Has acceptance criteria for what 'documented' means"},
+        {"id": "doc_tracks_deadline", "type": "regex_match", "value": "[Nn]ext week|[Dd]eadline|[Hh]andoff|[Pp]riority", "description": "Captures the timeline/urgency"}
+      ]
+    }
+  ]
+}
