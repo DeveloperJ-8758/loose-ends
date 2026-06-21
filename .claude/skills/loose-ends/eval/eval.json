@@ -10,7 +10,7 @@
         {"id": "feat_creates_task", "type": "contains", "value": "backlog task create", "description": "Creates a backlog task for the feature"},
         {"id": "feat_has_title", "type": "regex_match", "value": "backlog task create \"[^\"]+\"", "description": "Task has a quoted title"},
         {"id": "feat_has_ac", "type": "contains", "value": "--ac", "description": "Includes acceptance criteria flag"},
-        {"id": "feat_has_description", "type": "contains", "value": "-d", "description": "Includes description flag"},
+        {"id": "feat_has_description", "type": "regex_match", "value": " -d \"", "description": "Includes description flag with content"},
         {"id": "feat_no_hand_edit", "type": "not_contains", "value": "edit backlog/", "description": "Never suggests hand-editing backlog files"}
       ]
     },
@@ -41,7 +41,7 @@
       "assertions": [
         {"id": "done_verifies_ac", "type": "regex_match", "value": "[Aa]cceptance [Cc]riteria|Definition of Done|DoD|--ac", "description": "Checks acceptance criteria before marking done"},
         {"id": "done_marks_status", "type": "regex_match", "value": "backlog task edit .* -s.*Done|status.*Done", "description": "Marks task as Done via backlog command"},
-        {"id": "done_writes_summary", "type": "regex_match", "value": "[Ff]inal [Ss]ummary|summary|[Nn]otes", "description": "Writes a final summary on the task"},
+        {"id": "done_writes_summary", "type": "regex_match", "value": "[Ff]inal [Ss]ummary|[Ii]mplementation [Nn]otes|[Nn]otes.*task|backlog.*[Nn]otes", "description": "Writes a final summary on the task"},
         {"id": "done_no_premature", "type": "not_contains", "value": "looks good enough", "description": "Does not prematurely close without verification"}
       ]
     },
@@ -63,7 +63,7 @@
         {"id": "session_reads_workflow", "type": "regex_match", "value": "backlog://workflow|backlog instructions overview", "description": "Reads workflow guidance at session start"},
         {"id": "session_loads_board", "type": "contains", "value": "backlog board", "description": "Loads current board state"},
         {"id": "session_checks_in_progress", "type": "regex_match", "value": "In Progress|in.progress", "description": "Reports what is currently in progress"},
-        {"id": "session_checks_bugs", "type": "regex_match", "value": "bug|issue|open", "description": "Surfaces any open bugs/issues"},
+        {"id": "session_checks_bugs", "type": "regex_match", "value": "bug.*task|task.*bug|label.*bug|-l bug|open bug", "description": "Surfaces any open bugs/issues via backlog commands"},
         {"id": "session_uses_commands", "type": "not_contains", "value": "cat backlog/", "description": "Uses backlog commands, not raw file reading"}
       ]
     },
@@ -73,7 +73,7 @@
       "assertions": [
         {"id": "decompose_creates_multiple", "type": "regex_match", "value": "(backlog task create.*){2,}", "description": "Creates multiple sub-tasks"},
         {"id": "decompose_each_has_ac", "type": "regex_match", "value": "--ac", "description": "Each task has acceptance criteria"},
-        {"id": "decompose_small_scope", "type": "regex_match", "value": "[Ss]ession|[Ss]mall|[Cc]ompletable|[Bb]ite", "description": "Tasks are scoped to be completable in one session"},
+        {"id": "decompose_small_scope", "type": "regex_match", "value": "[Oo]ne session|[Ss]ingle session|[Ss]mall.*task|[Cc]ompletable.*session", "description": "Tasks are scoped to be completable in one session"},
         {"id": "decompose_has_descriptions", "type": "contains", "value": " -d ", "description": "Each task has a description with context"}
       ]
     },
@@ -82,9 +82,9 @@
       "context": "Developer needs documentation tracked as work",
       "assertions": [
         {"id": "doc_creates_task", "type": "contains", "value": "backlog task create", "description": "Creates a task for documentation work"},
-        {"id": "doc_has_context", "type": "regex_match", "value": "[Aa]PI|[Dd]oc|[Hh]andoff|[Ee]ndpoint", "description": "Task description captures the context and purpose"},
+        {"id": "doc_has_context", "type": "regex_match", "value": "-d \".*[Aa]PI|-d \".*[Dd]oc|-d \".*[Hh]andoff|-d \".*[Ee]ndpoint", "description": "Task description flag captures context and purpose"},
         {"id": "doc_has_ac", "type": "contains", "value": "--ac", "description": "Has acceptance criteria for what 'documented' means"},
-        {"id": "doc_tracks_deadline", "type": "regex_match", "value": "[Nn]ext week|[Dd]eadline|[Hh]andoff|[Pp]riority", "description": "Captures the timeline/urgency"}
+        {"id": "doc_tracks_deadline", "type": "regex_match", "value": "--priority|[Pp]riority.*high|[Dd]eadline.*task|[Uu]rgent", "description": "Captures the timeline/urgency via priority flag or deadline in task"}
       ]
     }
   ]

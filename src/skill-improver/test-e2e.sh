@@ -79,8 +79,8 @@ assert_eq "loose-ends:correct-target" "loose-ends" "$TARGET"
 
 # Test 6: Has at least 5 test queries (covering major scenarios)
 QUERY_COUNT=$(jq '.test_queries | length' "$LOOSE_ENDS_EVAL")
-[ "$QUERY_COUNT" -ge 5 ]
-assert_eq "loose-ends:min-5-queries" "0" "$?"
+[ "$QUERY_COUNT" -ge 5 ] && RESULT=0 || RESULT=1
+assert_eq "loose-ends:min-5-queries" "0" "$RESULT"
 
 # Test 7: Feature request query has task-creation assertion
 FEAT_HAS_CREATE=$(jq '[.test_queries[0].assertions[] | select(.id | test("creates_task|create"))] | length > 0' "$LOOSE_ENDS_EVAL")
@@ -157,8 +157,8 @@ OUTPUT
 RESULT=$("$CHECKER" "$TMPDIR/bad-feature.txt" "$TMPDIR/feat-assertions.json")
 BAD_PASSED=$(echo "$RESULT" | jq -r '.passed')
 # Should fail most assertions (no backlog commands)
-[ "$BAD_PASSED" -le 1 ]
-assert_eq "loose-ends:bad-feature-fails-most" "0" "$?"
+[ "$BAD_PASSED" -le 1 ] && RESULT_CHECK=0 || RESULT_CHECK=1
+assert_eq "loose-ends:bad-feature-fails-most" "0" "$RESULT_CHECK"
 
 echo ""
 echo "========================================="
