@@ -218,14 +218,129 @@ Follow these exact git practices:
 
 ## Layer 1: Trigger Accuracy
 
-When `eval.json` has `"layer": "trigger_accuracy"`, the protocol changes:
+When `eval.json` has `"layer": "trigger_accuracy"`, the loop works differently from the default Layer 2 output quality protocol.
 
-Instead of testing output quality, test whether the skill triggers correctly. For each test query:
-- The query represents a user prompt that should (or should not) activate this skill.
-- The assertions check whether the skill's description and trigger phrases in the YAML frontmatter correctly match.
-- Modify the `description` and trigger keywords in the YAML frontmatter instead of the body.
+### Detection
 
-The scoring and loop mechanics remain the same — only the target of edits changes (frontmatter vs body).
+Check the `layer` field in `eval.json` during Initialization step 6. If `"trigger_accuracy"`, use this entire protocol instead of the Scoring Protocol and Improvement Loop above.
+
+### Eval Format
+
+Trigger evals use `trigger-eval.json` (or `eval.json` with `"layer": "trigger_accuracy"`). Each test query has a `should_trigger` boolean instead of an assertions array:
+
+```json
+{
+  "skill_target": "loose-ends",
+  "skill_path": ".claude/skills/loose-ends/SKILL.md",
+  "layer": "trigger_accuracy",
+  "test_queries": [
+    {"query": "track this bug", "should_trigger": true},
+    {"query": "add a loose end for the login issue", "should_trigger": true},
+    {"query": "what's the weather today", "should_trigger": false},
+    {"query": "write me a poem", "should_trigger": false}
+  ]
+}
+```
+
+### Subagent Prompt Template
+
+For each test query, spawn a subagent using the Agent tool with this exact prompt:
+
+```
+You are a Claude Code skill-matching engine. You have ONE skill available:
+
+Name: [skill_name]
+Description: [description extracted from YAML frontmatter]
+
+A user sends this message: "[query]"
+
+Would you activate this skill for this query? Consider: does the query's
+intent match what this skill does? Answer ONLY "YES" or "NO".
+```
+
+Replace `[skill_name]` with the skill's `name` field from its YAML frontmatter, `[description]` with the `description` field from its YAML frontmatter, and `[query]` with the test query string.
+
+Use `model: "haiku"` for speed — trigger matching is a simple binary classification task.
+
+### Scoring
+
+For each test query, compare `should_trigger` against the subagent's YES/NO response:
+
+| `should_trigger` | Agent response | Result |
+|-----------------|----------------|--------|
+| `true`          | `"YES"`        | PASS   |
+| `true`          | `"NO"`         | FAIL (false negative) |
+| `false`         | `"NO"`         | PASS   |
+| `false`         | `"YES"`        | FAIL (false positive) |
+
+```
+score = correct / total
+```
+
+Log after each query: `"Query <N>: [query text] — expected <YES/NO>, got <YES/NO> — <PASS/FAIL>"`
+
+Log after all queries: `"Trigger score: <passed>/<total> (<percent>%)"`
+
+### Modification Target
+
+**ONLY modify the YAML `description` field** — never the skill body. The `description` is what Claude Code uses for trigger matching. The body is irrelevant to whether the skill activates.
+
+Extract the current description from the YAML frontmatter:
+```yaml
+---
+name: skill-name
+description: >-
+  This is the description Claude Code uses for matching.
+---
+```
+
+All edits are confined to this field.
+
+### Improvement Loop (Layer 1)
+
+After baseline scoring, repeat the following:
+
+**1. Analyze misfires**
+
+Categorize failures:
+- **False negatives** (`should_trigger=true` but agent said `"NO"`): the description failed to signal relevance. Identify keywords or intent signals missing from the description.
+- **False positives** (`should_trigger=false` but agent said `"YES"`): the description is too broad. Identify what made the description over-match.
+
+**2. Make ONE targeted edit to the description**
+
+- For false negatives: add missing trigger keywords, phrases, or use-case signals to the description. Example: if "track this bug" missed, add "tracking" or "bugs" if they fit the skill's actual purpose.
+- For false positives: make the description more specific, add exclusion context, or narrow the stated scope. Example: if "write a poem" triggered, the description may be too generic — tighten it to the specific domain.
+
+Edit ONLY the `description` field in the YAML frontmatter. ONE change per iteration.
+
+**3. Re-score**
+
+Spawn subagents for all test queries again with the updated description. Increment iteration counter.
+
+**4. Commit or revert**
+
+Same discipline as Layer 2:
+
+**If score improved:**
+```bash
+git add <path-to-target-SKILL.md>
+git commit -m "improve(<skill-name>): trigger <old-score>→<new-score> — <what-changed>"
+```
+
+**If score stayed the same or got worse:**
+```bash
+git checkout -- <path-to-target-SKILL.md>
+```
+
+**5. Continue**
+
+Same autonomy rules as Layer 2 — never stop, never ask permission, never explain. Plateau strategy: if stuck after 3 iterations, try a fundamentally different description framing rather than keyword tweaks.
+
+### Termination (Layer 1)
+
+Same conditions as Layer 2:
+- **Perfect score:** all queries pass. Report score, show `git log --oneline $BASELINE_COMMIT..HEAD`, restore stash.
+- **Manual interrupt:** report current score, list misfiring queries, show changelog, restore stash.
 
 ## Using /loop for Autonomy
 
