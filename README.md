@@ -1,8 +1,30 @@
 # loose-ends
 
-## What This Project Does
+**A Claude Code skill that keeps AI-assisted development tracked in [Backlog.md](https://backlog.md)** — so no task, bug, or decision is lost between sessions. It auto-detects what you're doing (feature request, bug report, status check, task completion), creates and updates Backlog.md tasks, and keeps you and Claude in the loop on what's in progress and what remains.
 
-A self-improving loop system for Claude Code skills, inspired by Karpathy's "auto-research" concept. An autonomous agent iteratively modifies skill files, tests against binary assertions, commits improvements, and rolls back regressions — until the skill reaches a perfect score. This closes the gap between initial skill implementation and production-ready quality by automating the refinement cycle.
+## Install
+
+This repo is a Claude Code plugin marketplace. In Claude Code:
+
+```
+/plugin marketplace add DeveloperJ-8758/loose-ends
+/plugin install loose-ends@loose-ends
+```
+
+Then restart Claude Code. The skill activates automatically on prompts like
+"track this", "add a task", "log a bug", "mark done", "what's left", or
+"where did we leave off".
+
+**Prerequisite:** [Backlog.md](https://backlog.md) installed and initialized in your repo
+(`npm i -g backlog.md` then `backlog init`). See [skills/loose-ends/references/setup.md](skills/loose-ends/references/setup.md).
+
+**Manual install (no plugin):** copy `skills/loose-ends/` into your `~/.claude/skills/` directory.
+
+---
+
+## How This Skill Was Built — the skill-improver harness
+
+The rest of this repo is the **skill-improver**: a self-improving loop system for Claude Code skills, inspired by Karpathy's "auto-research" concept. An autonomous agent iteratively modifies a skill file, tests against binary assertions, commits improvements, and rolls back regressions — until the skill reaches a perfect score. It was used to harden the loose-ends skill itself (32/36 → 36/36 on its eval). It is kept here as a development tool, not shipped as part of the published plugin.
 
 ## Quick Start
 
@@ -111,20 +133,29 @@ The binary loop gets structure right. Humans validate substance. Always run a sk
 ```
 loose-ends/
 ├── README.md                              (this file)
+├── LICENSE                                (MIT)
+├── .claude-plugin/
+│   ├── marketplace.json                   (marketplace manifest)
+│   └── plugin.json                        (loose-ends plugin manifest)
+├── skills/loose-ends/                     (THE PUBLISHED SKILL)
+│   ├── SKILL.md                           (skill definition + triggers)
+│   ├── references/setup.md                (Backlog.md setup guide)
+│   ├── scripts/setup-tracker.sh           (one-shot setup helper)
+│   └── eval/                              (binary-assertion eval used to harden it)
+│
+│   --- development harness (not part of the published plugin) ---
 ├── src/skill-improver/
 │   ├── scaffold-eval.sh                   (generates starter eval.json)
 │   ├── check-assertions.sh                (evaluates assertions for a query)
 │   ├── eval-schema.json                   (JSON schema for eval files)
 │   ├── test-check-assertions.sh           (unit tests for assertion checks)
 │   ├── test-e2e.sh                        (end-to-end loop test)
-│   └── fixtures/
-│       └── sample-skill/                  (example skill with eval)
-│
-├── .claude/skills/skill-improver/
-│   ├── SKILL.md                           (the skill definition)
-│   └── references/
-│       ├── eval-format.md                 (eval file structure guide)
-│       └── assertion-types.md             (full assertion type reference)
+│   └── fixtures/sample-skill/             (example skill with eval)
+└── .claude/skills/skill-improver/
+    ├── SKILL.md                           (the skill-improver definition)
+    └── references/
+        ├── eval-format.md                 (eval file structure guide)
+        └── assertion-types.md             (assertion type reference)
 ```
 
 ### Key Files

@@ -1,6 +1,6 @@
 {
   "skill_target": "loose-ends",
-  "skill_path": ".claude/skills/loose-ends/SKILL.md",
+  "skill_path": "skills/loose-ends/SKILL.md",
   "layer": "trigger_accuracy",
   "test_queries": [
     {"query": "Track this bug I found in the auth module", "should_trigger": true},

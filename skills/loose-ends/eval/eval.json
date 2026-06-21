@@ -1,6 +1,6 @@
 {
   "skill_target": "loose-ends",
-  "skill_path": ".claude/skills/loose-ends/SKILL.md",
+  "skill_path": "skills/loose-ends/SKILL.md",
   "layer": "output_quality",
   "test_queries": [
     {
