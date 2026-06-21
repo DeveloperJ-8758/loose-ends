@@ -38,7 +38,7 @@ for i in $(seq 0 $((TOTAL - 1))); do
       [[ "$OUTPUT_LOWER" != *"$VALUE_LOWER"* ]] && RESULT=true
       ;;
     regex_match)
-      echo "$OUTPUT" | grep -qE "$VALUE" && RESULT=true
+      echo "$OUTPUT" | grep -qE -- "$VALUE" && RESULT=true
       ;;
     starts_with)
       VALUE_LOWER=$(echo "$VALUE" | tr '[:upper:]' '[:lower:]')
@@ -67,9 +67,9 @@ for i in $(seq 0 $((TOTAL - 1))); do
       ;;
     has_heading)
       if [ -n "$VALUE" ]; then
-        echo "$OUTPUT" | grep -qE "^#{1,6} .*$VALUE" && RESULT=true
+        echo "$OUTPUT" | grep -qE -- "^#{1,6} .*$VALUE" && RESULT=true
       else
-        echo "$OUTPUT" | grep -qE "^#{1,6} " && RESULT=true
+        echo "$OUTPUT" | grep -qE -- "^#{1,6} " && RESULT=true
       fi
       ;;
     has_numbered_list)
