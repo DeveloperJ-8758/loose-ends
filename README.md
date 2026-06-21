@@ -113,7 +113,7 @@ loose-ends/
 ├── README.md                              (this file)
 ├── src/skill-improver/
 │   ├── scaffold-eval.sh                   (generates starter eval.json)
-│   ├── check-assertions.sh                (evaluates a single assertion)
+│   ├── check-assertions.sh                (evaluates assertions for a query)
 │   ├── eval-schema.json                   (JSON schema for eval files)
 │   ├── test-check-assertions.sh           (unit tests for assertion checks)
 │   ├── test-e2e.sh                        (end-to-end loop test)
@@ -130,7 +130,7 @@ loose-ends/
 ### Key Files
 
 - **`src/skill-improver/scaffold-eval.sh`** — Generates a starter eval.json template for any skill
-- **`src/skill-improver/check-assertions.sh`** — Bash utility that evaluates a single assertion against skill output
+- **`src/skill-improver/check-assertions.sh`** — Bash utility that evaluates all assertions for a query against skill output
 - **`.claude/skills/skill-improver/SKILL.md`** — The skill definition (runnable in Claude Code via `/skill-improver`)
 - **`/.claude/skills/skill-improver/references/eval-format.md`** — Complete guide to eval.json structure and best practices
 - **`/.claude/skills/skill-improver/references/assertion-types.md`** — Reference for all 14 assertion types with examples
