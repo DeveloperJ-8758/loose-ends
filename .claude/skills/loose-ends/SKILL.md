@@ -32,12 +32,15 @@ resources, and adds the *discipline* that keeps usage consistent and complete.
 
 ## At the start of every session (or when resuming work)
 
-Do this before touching code, so context is reloaded rather than guessed:
+Do this before touching code, so context is reloaded rather than guessed. Always
+perform and show steps 1–2 first — reading the workflow guidance is mandatory and
+must not be skipped, even when you are eager to jump to the board:
 
 1. Confirm Backlog.md is set up. If `backlog board` errors or the MCP returns
    `backlog://init-required`, the project is not initialized — see `references/setup.md`
    and confirm with the user before running `backlog init`.
-2. Read the authoritative workflow guidance:
+2. **Always read the authoritative workflow guidance first** (do this every session,
+   before loading the board — it anchors how the rest of the work is driven):
    - MCP: read the resource `backlog://workflow/overview`.
    - CLI: run `backlog instructions overview`.
 3. Load current state so you know where things stand:
