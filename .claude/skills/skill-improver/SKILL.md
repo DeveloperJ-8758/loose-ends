@@ -17,30 +17,54 @@ The loop runs until every assertion passes or the user interrupts with Ctrl+C.
 
 When this skill activates, follow these steps in order:
 
-1. **Identify the target skill.** Accept a path from the user, or detect it from conversation context. The target is a directory containing a `SKILL.md` file.
+1. **Locate the skill-improver toolchain.** Find the directory containing
+   `src/skill-improver/check-assertions.sh` — this is the skill-improver project root.
+   Check these locations in order:
+   1. Walk up from this skill's own SKILL.md location, looking for `src/skill-improver/`
+   2. `~/Developer/loose-ends/`
+   3. Run: `find ~ -maxdepth 4 -name check-assertions.sh -path "*/skill-improver/*" 2>/dev/null | head -1`
 
-2. **Verify SKILL.md exists** at the target path. If it does not exist, stop and tell the user.
+   Store the found root as `PROJECT_ROOT`. If none of the above yields a result, stop and tell
+   the user: "Cannot find the skill-improver toolchain. Clone the loose-ends repo and try again."
 
-3. **Locate eval.json.** Look for `eval/eval.json` inside the target skill directory (sibling to SKILL.md). If it does not exist:
-   - Run: `bash /Users/jaydevbhatt/Developer/loose-ends/src/skill-improver/scaffold-eval.sh <path-to-SKILL.md>`
+2. **Identify the target skill.** Accept a path from the user, or detect it from conversation context. The target is a directory containing a `SKILL.md` file.
+
+3. **Verify SKILL.md exists** at the target path. If it does not exist, stop and tell the user.
+
+4. **Locate eval.json.** Look for `eval/eval.json` inside the target skill directory (sibling to SKILL.md). If it does not exist:
+   - Run: `bash $PROJECT_ROOT/src/skill-improver/scaffold-eval.sh <path-to-SKILL.md>`
    - Tell the user: "I created a starter eval.json at [path]. Fill in realistic test queries and binary assertions, then re-run."
    - Stop. Do not proceed with an empty scaffold.
 
-4. **Validate eval.json structure.** Confirm it has `skill_target`, `skill_path`, and `test_queries` with at least one query, each with at least one assertion. If invalid, report the specific error and stop.
+5. **Validate eval.json structure.** Confirm it has `skill_target`, `skill_path`, and `test_queries` with at least one query, each with at least one assertion. If invalid, report the specific error and stop.
 
-5. **Check the `layer` field.** If `layer` is `"trigger_accuracy"`, switch to the Layer 1 protocol (see below). Otherwise, proceed with the default Layer 2 (output_quality) protocol.
+6. **Check the `layer` field.** If `layer` is `"trigger_accuracy"`, switch to the Layer 1 protocol (see below). Otherwise, proceed with the default Layer 2 (output_quality) protocol.
 
-6. **Record baseline commit:**
+7. **Stash uncommitted changes** to avoid polluting the improvement loop:
+   ```bash
+   if ! git diff --quiet || ! git diff --cached --quiet; then
+     git stash push -m "skill-improver: stashing before loop"
+     STASH_MADE=true
+   else
+     STASH_MADE=false
+   fi
+   ```
+   Record `STASH_MADE` for use at termination.
+
+8. **Record baseline commit:**
    ```bash
    BASELINE_COMMIT=$(git rev-parse HEAD)
    ```
 
-7. **Create the outputs directory** if it does not exist:
+9. **Create the outputs directory and gitignore** if not already present:
    ```bash
    mkdir -p <skill-dir>/eval/outputs
+   if [ ! -f <skill-dir>/eval/.gitignore ]; then
+     echo "outputs/" > <skill-dir>/eval/.gitignore
+   fi
    ```
 
-8. **Run baseline scoring** using the Scoring Protocol below.
+10. **Run baseline scoring** using the Scoring Protocol below.
 
 ## Scoring Protocol
 
@@ -78,7 +102,7 @@ Where N is the query index (0-based) and I is the iteration number (0 for baseli
 Extract the assertions array for this query from eval.json. Write it to a temporary file, then run:
 
 ```bash
-bash /Users/jaydevbhatt/Developer/loose-ends/src/skill-improver/check-assertions.sh \
+bash $PROJECT_ROOT/src/skill-improver/check-assertions.sh \
   <skill-dir>/eval/outputs/query-<N>-iter-<I>.txt \
   <temp-assertions-file>
 ```
@@ -158,7 +182,10 @@ These rules are non-negotiable during the loop:
 
 ## Termination
 
-The loop ends in one of two ways:
+The loop ends in one of two ways. In both cases, after reporting, restore stashed changes if any:
+```bash
+if [ "$STASH_MADE" = "true" ]; then git stash pop; fi
+```
 
 ### Perfect score
 All assertions pass across all queries. Report:
@@ -167,6 +194,7 @@ PERFECT SCORE: <passed>/<total> (100%)
 Changelog:
 <output of: git log --oneline $BASELINE_COMMIT..HEAD>
 ```
+Then restore stash if `STASH_MADE=true`.
 
 ### Manual interrupt (Ctrl+C)
 The user stops the loop. Report:
@@ -176,6 +204,7 @@ Still failing: <list of failing assertion IDs>
 Changelog:
 <output of: git log --oneline $BASELINE_COMMIT..HEAD>
 ```
+Then restore stash if `STASH_MADE=true`.
 
 ## Git Discipline
 
