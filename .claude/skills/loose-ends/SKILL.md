@@ -58,6 +58,11 @@ backlog task create "Title" -d "Why this exists / context" \
   --ac "Observable criterion 1" --ac "Observable criterion 2"
 ```
 
+**When the work is time-bound** — a deadline, a handoff, a release date, or anything
+urgent — always set `--priority` (e.g. `--priority high`) so the urgency is tracked on
+the task itself, not just mentioned in passing. Capture the actual date/deadline in the
+description too.
+
 When a request is large, **decompose it into small tasks** (each completable in one
 session) rather than one giant task — this is how Backlog.md's spec-driven flow avoids
 running out of context. Confirm the breakdown with the user before mass-creating tasks.
