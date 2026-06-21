@@ -1,0 +1,83 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["skill_target", "skill_path", "test_queries"],
+  "properties": {
+    "skill_target": {
+      "type": "string",
+      "description": "Name of the skill being evaluated"
+    },
+    "skill_path": {
+      "type": "string",
+      "description": "Absolute path to the skill's SKILL.md"
+    },
+    "layer": {
+      "type": "string",
+      "enum": ["trigger_accuracy", "output_quality"],
+      "default": "output_quality"
+    },
+    "test_queries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["query", "assertions"],
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Test prompt to run through the skill"
+          },
+          "assertions": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["id", "type", "description"],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]*$",
+                  "description": "Unique identifier for this assertion within the eval"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "contains",
+                    "not_contains",
+                    "regex_match",
+                    "starts_with",
+                    "ends_with",
+                    "min_words",
+                    "max_words",
+                    "min_lines",
+                    "max_lines",
+                    "has_code_block",
+                    "has_heading",
+                    "has_numbered_list",
+                    "has_bullet_list",
+                    "line_count_equals"
+                  ],
+                  "description": "Type of assertion to perform"
+                },
+                "value": {
+                  "description": "Type-dependent check value. String for text checks, number for count checks, regex string for regex_match. Omit for boolean presence checks (has_code_block, has_numbered_list, has_bullet_list).",
+                  "oneOf": [
+                    { "type": "string" },
+                    { "type": "number" }
+                  ]
+                },
+                "description": {
+                  "type": "string",
+                  "description": "Human-readable label describing what this assertion validates"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}
