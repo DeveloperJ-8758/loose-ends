@@ -37,8 +37,26 @@ perform and show steps 1–2 first — reading the workflow guidance is mandator
 must not be skipped, even when you are eager to jump to the board:
 
 1. Confirm Backlog.md is set up. If `backlog board` errors or the MCP returns
-   `backlog://init-required`, the project is not initialized — see `references/setup.md`
-   and confirm with the user before running `backlog init`.
+   `backlog://init-required`, the project is not initialized. Confirm with the user,
+   then run the **non-interactive setup** so they are not asked a dozen prompts:
+
+   ```bash
+   backlog init "$(basename "$PWD")" --defaults \
+     --agent-instructions claude --integration-mode cli --zero-padded-ids 2
+   backlog config set remoteOperations false   # silences the no-remote warning
+   ```
+
+   Then seed a demo task so the board is not empty on first open:
+
+   ```bash
+   backlog task create "Welcome to your backlog board" \
+     -d "Demo task from the loose-ends skill. Run 'backlog board' (Kanban) or 'backlog browser' (web UI). Delete this when you start real work." \
+     --ac "Explored the board" --ac "Understood the task workflow"
+   ```
+
+   These are sensible defaults — the user can re-run `backlog config` or the interactive
+   `backlog init` later to customize task prefix, Definition of Done, web port, etc.
+   See `references/setup.md`. Use `--no-git` instead for non-code / local-only projects.
 2. **Always read the authoritative workflow guidance first** (do this every session,
    before loading the board — it anchors how the rest of the work is driven):
    - MCP: read the resource `backlog://workflow/overview`.
