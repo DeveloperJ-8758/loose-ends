@@ -1,87 +1,167 @@
-# loose-ends
 
-**A Claude Code skill that keeps AI-assisted development tracked in [Backlog.md](https://backlog.md)** — so no task, bug, or decision is lost between sessions. It auto-detects what you're doing (feature request, bug report, status check, task completion), creates and updates Backlog.md tasks, and keeps you and Claude in the loop on what's in progress and what remains.
+<p align="center">
+<pre align="center">
+    __                                           __    
+   / /___  ____  ________        ___  ____  ____/ /____
+  / / __ \/ __ \/ ___/ _ \______/ _ \/ __ \/ __  / ___/
+ / / /_/ / /_/ (__  )  __/_____/  __/ / / / /_/ (__  ) 
+/_/\____/\____/____/\___/      \___/_/ /_/\__,_/____/  
+</pre>
+</p>
+
+<p align="center">
+  <strong>Stop losing track of work in AI-assisted development.</strong>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/version-1.0.0-green" alt="Version">
+  <img src="https://img.shields.io/badge/Claude%20Code-Plugin-7c3aed" alt="Claude Code Plugin">
+  <img src="https://img.shields.io/badge/eval-34%2F36-brightgreen" alt="Eval Score">
+</p>
+
+---
+
+## The Problem
+
+When you're building with AI-assisted development, things fall through the cracks:
+
+- **The AI doesn't track your tasks.** You ask Claude to build a feature, report a bug mid-conversation, then start something else — and none of it is recorded anywhere.
+- **Context vanishes.** Long chat histories bury what was done, what's half-finished, and what was never started. Start a new session and it's all gone.
+- **You lose the thread.** Was that bug ever fixed? Did the refactor finish? What were the acceptance criteria? Nobody knows — it was 300 messages ago.
+
+**loose-ends** fixes this. It gives Claude a persistent backlog board (powered by [Backlog.md](https://github.com/MrLesk/Backlog.md)) to track every task, bug, and decision — across sessions, across context resets, across conversations.
+
+Nothing gets lost. Every loose end gets tied up.
+
+## How It Works
+
+When you talk to Claude with loose-ends installed, it automatically:
+
+| You say... | Claude does... |
+|---|---|
+| "Add a dark mode toggle" | Creates a backlog task with description + acceptance criteria |
+| "The search API returns 500 on unicode" | Logs a bug immediately — even mid-task |
+| "Where did we leave off?" | Loads the board and reports what's in progress |
+| "That auth flow is done, tests pass" | Verifies acceptance criteria, then marks it Done |
+| "Break this into smaller tasks" | Decomposes into session-sized subtasks |
+
+## Demo
+
+<p align="center">
+  <img src="backlog.gif" alt="loose-ends in action" width="800">
+</p>
+
+**You ask Claude to build a feature:**
+
+```
+> Add a dark mode toggle to the settings page
+
+Creating a backlog task...
+
+$ backlog task create "Add dark mode toggle to settings page" \
+    -d "User requested dark mode support. Needs theme toggle + persistence." \
+    --ac "Toggle visible on settings page" \
+    --ac "Theme persists across sessions" \
+    --ac "No FOUC on page load"
+
+Task created. Moving to In Progress.
+```
+
+**A bug surfaces mid-conversation:**
+
+```
+> Also, I noticed the login page has a CSS glitch on mobile
+
+Logging this bug before it gets lost.
+
+$ backlog task create "BUG: Login page CSS glitch on mobile" \
+    -l bug --priority high \
+    -d "CSS layout breaks on mobile viewport. Noticed during settings work."
+
+Bug tracked. Continuing with dark mode implementation.
+```
+
+**Next session — nothing is lost:**
+
+```
+> Hey, where did we leave off?
+
+$ backlog board
+
+┌─────────┬──────────────────────────────────────┬──────┐
+│ To Do   │ In Progress                          │ Done │
+├─────────┼──────────────────────────────────────┼──────┤
+│         │ Add dark mode toggle to settings     │      │
+│         │   ├── AC: Toggle visible ✓           │      │
+│         │   ├── AC: Theme persists ✗           │      │
+│         │   └── AC: No FOUC ✗                  │      │
+├─────────┼──────────────────────────────────────┼──────┤
+│ BUG:    │                                      │      │
+│ Login   │                                      │      │
+│ CSS     │                                      │      │
+│ glitch  │                                      │      │
+└─────────┴──────────────────────────────────────┴──────┘
+
+Dark mode toggle is in progress — 1 of 3 acceptance criteria met.
+One open bug: login page CSS glitch on mobile (high priority).
+```
 
 ## Install
-
-This repo is a Claude Code plugin marketplace. In Claude Code:
 
 ```
 /plugin marketplace add DeveloperJ-8758/loose-ends
 /plugin install loose-ends@loose-ends
 ```
 
-Then restart Claude Code. The skill activates automatically on prompts like
-"track this", "add a task", "log a bug", "mark done", "what's left", or
-"where did we leave off".
+Restart Claude Code. The skill activates automatically.
 
-**Prerequisite:** [Backlog.md](https://backlog.md) installed and initialized in your repo
-(`npm i -g backlog.md` then `backlog init`). See [skills/loose-ends/references/setup.md](skills/loose-ends/references/setup.md).
+**Prerequisite:** Install [Backlog.md](https://github.com/MrLesk/Backlog.md) on your machine:
+```bash
+npm i -g backlog.md
+```
+The skill handles `backlog init` and setup automatically on first use. See [setup guide](skills/loose-ends/references/setup.md) for advanced configuration.
 
-**Manual install (no plugin):** copy `skills/loose-ends/` into your `~/.claude/skills/` directory.
+**Manual install (no plugin):** copy `skills/loose-ends/` into `~/.claude/skills/`.
+
+## Features
+
+- **Auto-detects intent** — feature request, bug report, status check, task completion, decomposition
+- **Logs bugs immediately** — even mid-task, even mid-sentence. The core guarantee: open issues never evaporate
+- **Session continuity** — loads board state at every session start so context is reloaded, not guessed
+- **Acceptance criteria** — every task gets observable, verifiable criteria. Tasks aren't "done" until they're met
+- **Task decomposition** — breaks large features into session-sized subtasks
+- **Single source of truth** — all state lives in Backlog.md, readable by humans and machines
+
+## Triggers
+
+The skill activates on prompts like:
+`"track this"` · `"add a task"` · `"log a bug"` · `"mark done"` · `"what's left"` · `"where did we leave off"` · `"plan this work"` · `"show the board"` · `"what's pending"`
 
 ---
 
-## How This Skill Was Built — the skill-improver harness
+<details>
+<summary><strong>Development: the skill-improver harness</strong></summary>
 
-The rest of this repo is the **skill-improver**: a self-improving loop system for Claude Code skills, inspired by Karpathy's "auto-research" concept. An autonomous agent iteratively modifies a skill file, tests against binary assertions, commits improvements, and rolls back regressions — until the skill reaches a perfect score. It was used to harden the loose-ends skill itself (32/36 → 36/36 on its eval). It is kept here as a development tool, not shipped as part of the published plugin.
+### How This Skill Was Built
 
-## Quick Start
+The rest of this repo is the **skill-improver**: a self-improving loop for Claude Code skills, inspired by Karpathy's "auto-research" concept. An autonomous agent iteratively modifies a skill file, tests against binary assertions, commits improvements, and rolls back regressions — until the skill reaches a target score.
 
-Follow these three steps to improve any Claude Code skill:
+It was used to harden the loose-ends skill itself (32/36 → 34/36 on its eval).
 
-### 1. Scaffold the evaluation file
+### Quick Start
+
 ```bash
+# 1. Scaffold eval for any skill
 bash src/skill-improver/scaffold-eval.sh /path/to/my-skill/SKILL.md
-```
-This generates a starter `eval/eval.json` file in the skill's directory with placeholders for test queries and assertions.
 
-### 2. Write test queries and assertions
-Edit `eval/eval.json` to add:
-- **Real test queries** (3–7 queries that cover the happy path and edge cases)
-- **Binary assertions** (concrete, mechanically verifiable checks)
+# 2. Edit eval/eval.json — add test queries + binary assertions
 
-See [eval-format.md](/.claude/skills/skill-improver/references/eval-format.md) for detailed guidance and examples.
-
-### 3. Invoke the improvement loop
-```bash
+# 3. Run the loop
 /skill-improver target=/path/to/my-skill/SKILL.md
 ```
-The loop runs autonomously. Watch as it:
-- Analyzes failing assertions
-- Makes one change to the skill
-- Tests all queries and scores the results
-- Commits improvements or rolls back regressions
-- Repeats until perfect score or you press Ctrl+C
 
-## How to Write Eval Files
-
-### Overview
-
-An eval file (`eval.json`) is a JSON document that defines:
-1. **The skill being improved** (name and path)
-2. **The layer being tested** (trigger accuracy or output quality)
-3. **Test queries** (realistic prompts that exercise the skill)
-4. **Assertions** (binary checks on the skill's response)
-
-Start with [eval-format.md](/.claude/skills/skill-improver/references/eval-format.md) for structure and examples.
-
-### Assertion Types
-
-All assertions must be **binary** and **mechanically verifiable** — no subjective judgment. The loop uses a bash script to evaluate them; if you cannot write a script to check it, it is not a valid assertion.
-
-Supported types include:
-- **Text checks:** `contains`, `not_contains`, `regex_match`, `starts_with`, `ends_with`
-- **Count checks:** `min_words`, `max_words`, `min_lines`, `max_lines`, `line_count_equals`
-- **Structural checks:** `has_code_block`, `has_heading`, `has_numbered_list`, `has_bullet_list`
-
-See [assertion-types.md](/.claude/skills/skill-improver/references/assertion-types.md) for the complete reference with examples of each type.
-
-### Emphasis: Binary Assertions Only
-
-The loop cannot improve output that requires subjective judgment (e.g., "sounds professional," "feels helpful," "is creative"). Design assertions around measurable properties: word counts, keyword presence, structure, format, and forbidden content. This is the fundamental constraint of the binary loop model.
-
-## How the Loop Works
+### How the Loop Works
 
 ```
 START → Compute baseline score (0–100%)
@@ -98,74 +178,37 @@ START → Compute baseline score (0–100%)
      Perfect score (100%) or Ctrl+C to stop
 ```
 
-Each iteration modifies **one aspect** of the skill — either the YAML frontmatter (Layer 1) or the body instructions (Layer 2) — to address a specific failing assertion.
+### Assertion Types
 
-## Two Layers
+All assertions are **binary** and **mechanically verifiable**:
+- **Text checks:** `contains`, `not_contains`, `regex_match`, `starts_with`, `ends_with`
+- **Count checks:** `min_words`, `max_words`, `min_lines`, `max_lines`, `line_count_equals`
+- **Structural checks:** `has_code_block`, `has_heading`, `has_numbered_list`, `has_bullet_list`
 
-### Layer 1: Trigger Accuracy
-Tests whether the skill's YAML frontmatter correctly identifies when it should activate.
-- **Modifies:** Skill name, description, and trigger keywords in the YAML header
-- **Use when:** A skill is not triggering reliably or triggers for wrong prompts
+See [assertion-types.md](.claude/skills/skill-improver/references/assertion-types.md) and [eval-format.md](.claude/skills/skill-improver/references/eval-format.md) for full reference.
 
-### Layer 2: Output Quality
-Tests whether the skill produces correct, well-structured output when activated.
-- **Modifies:** The skill's body instructions and examples
-- **Use when:** The skill triggers correctly but its output needs improvement
-
-See [eval-format.md](/.claude/skills/skill-improver/references/eval-format.md#layer-1-vs-layer-2) for more detail on choosing a layer.
-
-## Limitations & Human Oversight
-
-The binary loop excels at structure and measurable properties. Humans must validate substance.
-
-| Automated (binary loop handles) | Human review needed |
-|---|---|
-| Structural format (headings, lists, code blocks) | Creative quality / "feel" |
-| Word/line counts | Tone of voice nuance |
-| Required keyword presence | Complex context usage |
-| Forbidden content absence | Whether instructions are actually helpful |
-| Trigger description keyword coverage | Edge case behavior in real usage |
-
-The binary loop gets structure right. Humans validate substance. Always run a skill through real-world usage before shipping.
-
-## Project Structure
+### Project Structure
 
 ```
 loose-ends/
-├── README.md                              (this file)
-├── LICENSE                                (MIT)
-├── .claude-plugin/
-│   ├── marketplace.json                   (marketplace manifest)
-│   └── plugin.json                        (loose-ends plugin manifest)
-├── skills/loose-ends/                     (THE PUBLISHED SKILL)
-│   ├── SKILL.md                           (skill definition + triggers)
-│   ├── references/setup.md                (Backlog.md setup guide)
-│   ├── scripts/setup-tracker.sh           (one-shot setup helper)
-│   └── eval/                              (binary-assertion eval used to harden it)
+├── skills/loose-ends/                     THE PUBLISHED SKILL
+│   ├── SKILL.md                           Skill definition + triggers
+│   ├── references/setup.md                Backlog.md setup guide
+│   └── eval/                              Binary-assertion eval
 │
-│   --- development harness (not part of the published plugin) ---
-├── src/skill-improver/
-│   ├── scaffold-eval.sh                   (generates starter eval.json)
-│   ├── check-assertions.sh                (evaluates assertions for a query)
-│   ├── eval-schema.json                   (JSON schema for eval files)
-│   ├── test-check-assertions.sh           (unit tests for assertion checks)
-│   ├── test-e2e.sh                        (end-to-end loop test)
-│   └── fixtures/sample-skill/             (example skill with eval)
+├── src/skill-improver/                    DEVELOPMENT HARNESS
+│   ├── scaffold-eval.sh                   Generates starter eval.json
+│   ├── check-assertions.sh                Evaluates assertions
+│   ├── eval-schema.json                   JSON schema for eval files
+│   └── test-check-assertions.sh           Unit tests
+│
 └── .claude/skills/skill-improver/
-    ├── SKILL.md                           (the skill-improver definition)
-    └── references/
-        ├── eval-format.md                 (eval file structure guide)
-        └── assertion-types.md             (assertion type reference)
+    ├── SKILL.md                           Skill-improver definition
+    └── references/                        Docs
 ```
 
-### Key Files
+</details>
 
-- **`src/skill-improver/scaffold-eval.sh`** — Generates a starter eval.json template for any skill
-- **`src/skill-improver/check-assertions.sh`** — Bash utility that evaluates all assertions for a query against skill output
-- **`.claude/skills/skill-improver/SKILL.md`** — The skill definition (runnable in Claude Code via `/skill-improver`)
-- **`/.claude/skills/skill-improver/references/eval-format.md`** — Complete guide to eval.json structure and best practices
-- **`/.claude/skills/skill-improver/references/assertion-types.md`** — Reference for all 14 assertion types with examples
+## License
 
----
-
-**Start improving your skills:** `bash src/skill-improver/scaffold-eval.sh /path/to/your-skill/SKILL.md`
+[MIT](LICENSE)
