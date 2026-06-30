@@ -12,18 +12,34 @@ backlog --version
 
 ## 2. Initialize in the repo (once per project)
 
+### Quick setup (recommended — what the skill runs for you)
+
+The loose-ends skill detects an uninitialized repo and runs this one-shot, **no prompts**:
+
 ```bash
 cd /path/to/repo
-backlog init "Project Name"      # add --no-git for non-code / local-only projects
+backlog init "$(basename "$PWD")" --defaults \
+  --agent-instructions claude --integration-mode cli --zero-padded-ids 2
+backlog config set remoteOperations false   # silences the no-remote warning
 ```
 
-The init wizard asks how to connect AI tools. Choose **MCP connector** to auto-configure
-Claude Code (recommended for this skill), or **CLI instructions** if you prefer the agent
-to call `backlog instructions overview` itself. Init also writes the agent instructions
-automatically, so you usually do not need step 4's manual hook.
+Add `--no-git` for non-code / local-only projects. The `--defaults` flag accepts sensible
+values for every advanced setting; tweak any of them later with `backlog config set <key>`.
 
-The wizard also offers advanced settings — this is where you set **Definition of Done**
-defaults (see §5), web UI port, ID padding, and git workflow options.
+### Interactive setup (for custom config)
+
+If you want a custom task prefix, Definition of Done defaults, web UI port, or MCP
+integration, run the wizard instead and answer the prompts:
+
+```bash
+backlog init "Project Name"
+```
+
+The wizard asks how to connect AI tools. Choose **MCP connector** to auto-configure
+Claude Code, or **CLI instructions** if you prefer the agent to call
+`backlog instructions overview` itself. Init writes the agent instructions automatically,
+so you usually do not need step 4's manual hook. Advanced settings (Definition of Done — see
+§5, web UI port, ID padding, git workflow) are configured here too.
 
 ## 3. Wire the MCP into Claude Code (if you skipped MCP during init)
 

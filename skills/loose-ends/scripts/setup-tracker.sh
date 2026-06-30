@@ -31,9 +31,17 @@ say "Backlog.md $(backlog --version 2>/dev/null || echo '(version unknown)')"
 if backlog board >/dev/null 2>&1; then
   say "Repo already initialized for Backlog.md."
 else
-  if ask "This repo isn't initialized. Run 'backlog init' now?"; then
+  if ask "This repo isn't initialized. Run 'backlog init' now (non-interactive defaults)?"; then
     proj="$(basename "$PWD")"
-    backlog init "$proj"
+    backlog init "$proj" --defaults \
+      --agent-instructions claude --integration-mode cli --zero-padded-ids 2
+    backlog config set remoteOperations false 2>/dev/null || true
+    say "Initialized with defaults. Run 'backlog config' to customize."
+    if ask "Seed a demo 'Welcome' task so the board isn't empty?"; then
+      backlog task create "Welcome to your backlog board" \
+        -d "Demo task from the loose-ends skill. Run 'backlog board' (Kanban) or 'backlog browser' (web UI). Delete this when you start real work." \
+        --ac "Explored the board" --ac "Understood the task workflow"
+    fi
   else
     echo "Skipping init. Nothing else to do until the repo is initialized."
     exit 0
