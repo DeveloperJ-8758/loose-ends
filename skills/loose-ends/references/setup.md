@@ -1,7 +1,28 @@
 # Setup — Backlog.md + loose-ends skill
 
-One-time per machine and per repo. Confirm with the user before running anything that
-initializes a repo or edits their config.
+## Auto-setup (default when installed as a plugin)
+
+When loose-ends is installed as a plugin, a `SessionStart` hook runs
+[`scripts/auto-setup.sh`](../scripts/auto-setup.sh) on every session start. The first time
+you open Claude Code in a git repo, it silently runs `backlog init --defaults`, disables
+remote operations, and seeds a demo task. Already-initialized repos are skipped instantly.
+
+Guards: it only acts inside a git work tree and only when `backlog` is installed.
+
+Opt out:
+```bash
+touch .loose-ends-ignore          # per repo
+export LOOSE_ENDS_NO_AUTOINIT=1   # globally
+```
+
+Backfill existing repos in bulk with [`scripts/setup-all-projects.sh`](../scripts/setup-all-projects.sh):
+```bash
+bash scripts/setup-all-projects.sh --dry-run ~/code   # preview
+bash scripts/setup-all-projects.sh ~/code ~/work       # run
+```
+
+The sections below cover the underlying manual steps and advanced configuration. Confirm
+with the user before running anything that initializes a repo or edits their config.
 
 ## 1. Install Backlog.md (once per machine)
 

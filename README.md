@@ -120,12 +120,45 @@ Restart Claude Code. The skill activates automatically.
 ```bash
 npm i -g backlog.md
 ```
-The skill handles `backlog init` and setup automatically on first use. See [setup guide](skills/loose-ends/references/setup.md) for advanced configuration.
+That's the only manual step. A `SessionStart` hook handles `backlog init` for you — see [Zero-config auto-setup](#zero-config-auto-setup) below.
 
 **Manual install (no plugin):** copy `skills/loose-ends/` into `~/.claude/skills/`.
 
+## Zero-config auto-setup
+
+Once installed, the plugin initializes Backlog.md **automatically** the first time you open
+Claude Code in a repo — no wizard, no prompts. A `SessionStart` hook runs
+[`auto-setup.sh`](skills/loose-ends/scripts/auto-setup.sh), which:
+
+1. Checks Backlog.md is installed and you're inside a git repo (skips otherwise)
+2. Skips repos that are already initialized — fast and silent
+3. Runs `backlog init --defaults`, disables remote ops, and seeds a demo task
+
+It only ever touches **git repositories**, so it never pollutes `/tmp` or your home directory.
+
+**Opt out** when you don't want a repo tracked:
+
+```bash
+touch .loose-ends-ignore          # per repo
+export LOOSE_ENDS_NO_AUTOINIT=1   # globally (add to your shell profile)
+```
+
+**Backfill existing repos** in one shot:
+
+```bash
+# preview first
+bash skills/loose-ends/scripts/setup-all-projects.sh --dry-run ~/code
+# then run it
+bash skills/loose-ends/scripts/setup-all-projects.sh ~/code ~/work
+```
+
+Want custom config (task prefix, Definition of Done, web port)? Run the interactive
+`backlog init` yourself, or `backlog config` afterward. See the
+[setup guide](skills/loose-ends/references/setup.md).
+
 ## Features
 
+- **Zero-config auto-setup** — a SessionStart hook initializes Backlog.md the first time you open a repo. No wizard, no prompts
 - **Auto-detects intent** — feature request, bug report, status check, task completion, decomposition
 - **Logs bugs immediately** — even mid-task, even mid-sentence. The core guarantee: open issues never evaporate
 - **Session continuity** — loads board state at every session start so context is reloaded, not guessed
