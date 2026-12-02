@@ -5,7 +5,14 @@
 #
 #   bash setup-tracker.sh              # interactive
 #   bash setup-tracker.sh --yes        # assume yes to safe prompts
+#
+# Private by default: the backlog is hidden from git and CLAUDE.md is left
+# alone. To commit and share the backlog with a team instead, run
+# `touch .loose-ends-shared` first (or export LOOSE_ENDS_SHARED=1).
 set -euo pipefail
+
+# shellcheck source=lib.sh
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
 
 ASSUME_YES="${1:-}"
 ask() { # ask "question" -> returns 0 for yes
@@ -33,8 +40,7 @@ if backlog board >/dev/null 2>&1; then
 else
   if ask "This repo isn't initialized. Run 'backlog init' now (non-interactive defaults)?"; then
     proj="$(basename "$PWD")"
-    backlog init "$proj" --defaults \
-      --agent-instructions claude --integration-mode cli --zero-padded-ids 2
+    le_init "$proj"
     backlog config set remoteOperations false 2>/dev/null || true
     say "Initialized with defaults. Run 'backlog config' to customize."
     if ask "Seed a demo 'Welcome' task so the board isn't empty?"; then
@@ -60,12 +66,15 @@ else
   warn "Claude Code CLI ('claude') not found on PATH — skipping MCP wiring."
 fi
 
-# 4. CLAUDE.md hook present? (init usually adds agent instructions; this is a safety net)
-HOOK_MARK="loose-ends skill"
-if [ -f CLAUDE.md ] && grep -q "$HOOK_MARK" CLAUDE.md; then
-  say "CLAUDE.md already references the loose-ends discipline."
-elif ask "Append the loose-ends tracking hook to CLAUDE.md?"; then
-  cat >> CLAUDE.md <<'EOF'
+# 4. Keep it private, or wire it into CLAUDE.md — depending on the mode.
+IN_GIT=0; git rev-parse --is-inside-work-tree >/dev/null 2>&1 && IN_GIT=1
+if le_is_shared; then
+  say "Shared mode: backlog/ is meant to be committed with the project."
+  HOOK_MARK="loose-ends skill"
+  if [ -f CLAUDE.md ] && grep -q "$HOOK_MARK" CLAUDE.md; then
+    say "CLAUDE.md already references the loose-ends discipline."
+  elif ask "Append the loose-ends tracking hook to CLAUDE.md?"; then
+    cat >> CLAUDE.md <<'EOF'
 
 ## Task tracking (Backlog.md + loose-ends skill)
 This repo uses Backlog.md as the single source of truth for tasks, bugs, and features.
@@ -76,7 +85,26 @@ This repo uses Backlog.md as the single source of truth for tasks, bugs, and fea
   moment any issue is found, honest status, and Done only when acceptance criteria and the
   Definition of Done are met.
 EOF
-  say "Hook appended to CLAUDE.md."
+    say "Hook appended to CLAUDE.md."
+  fi
+elif [ "$IN_GIT" = "1" ]; then
+  le_keep_private
+  if [ -n "$(git ls-files -- backlog 2>/dev/null | head -n1)" ]; then
+    warn "backlog/ is already tracked by git in this repo, so it is shared with the team."
+    warn "Leaving it as is. Run 'touch .loose-ends-shared' to make that explicit."
+  else
+    say "Private mode: backlog/ is hidden from git via .git/info/exclude (never committed)."
+  fi
+  # An earlier setup may have let Backlog.md write its block into CLAUDE.md.
+  if le_claude_md_has_uncommitted_block; then
+    warn "CLAUDE.md has an uncommitted Backlog.md guidelines block (added by an earlier init)."
+    if ask "Remove that block so CLAUDE.md matches the project again?"; then
+      le_strip_claude_md_block
+      say "Block removed from CLAUDE.md. The loose-ends skill supplies the same guidance."
+    else
+      warn "Left in place. Take care not to commit it."
+    fi
+  fi
 fi
 
 echo

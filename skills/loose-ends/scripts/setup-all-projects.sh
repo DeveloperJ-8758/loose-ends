@@ -5,8 +5,13 @@
 #   bash setup-all-projects.sh ~/QED-Projects ~/Developer
 #   bash setup-all-projects.sh ~/code --depth 4 --dry-run
 #
-# Skips repos that are already initialized or carry a .loose-ends-ignore marker.
+# Skips repos that carry a .loose-ends-ignore marker. Repos that are already
+# initialized are not re-initialized, but a personal backlog found there is
+# hidden from git (private mode is the default; see lib.sh).
 set -euo pipefail
+
+# shellcheck source=lib.sh
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
 
 DEPTH=3
 DRY_RUN=0
@@ -47,6 +52,7 @@ for root in "${ROOTS[@]}"; do
       echo "- skip (opted out): $repo"; SKIP=$((SKIP+1)); continue
     fi
     if [ -d "$repo/backlog" ] && [ -f "$repo/backlog/config.yml" ]; then
+      [ "$DRY_RUN" = "1" ] || ( cd "$repo" && le_keep_private ) || true
       echo "- skip (already init): $repo"; SKIP=$((SKIP+1)); continue
     fi
 
@@ -57,9 +63,9 @@ for root in "${ROOTS[@]}"; do
     echo "+ init: $repo"
     (
       cd "$repo" &&
-      backlog init "$name" --defaults \
-        --agent-instructions claude --integration-mode cli --zero-padded-ids 2 >/dev/null 2>&1 &&
+      le_init "$name" >/dev/null 2>&1 &&
       backlog config set remoteOperations false >/dev/null 2>&1 || true
+      le_keep_private
       backlog task create "Welcome to your backlog board" \
         -d "Demo task from the loose-ends skill. Run 'backlog board' or 'backlog browser'. Delete when you start real work." \
         --ac "Explored the board" --ac "Understood the task workflow" >/dev/null 2>&1 || true

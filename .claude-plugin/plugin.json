@@ -1,7 +1,7 @@
 {
   "name": "loose-ends",
   "description": "Keeps AI-assisted development tracked in Backlog.md so no task, bug, or decision is lost between sessions. Auto-detects feature requests, bug reports, status checks, and completions, then creates and updates Backlog.md tasks — keeping the human and Claude in the loop on what is in progress and what remains.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": {
     "name": "DeveloperJ"
   },

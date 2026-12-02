@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
-  <img src="https://img.shields.io/badge/version-1.0.0-green" alt="Version">
+  <img src="https://img.shields.io/badge/version-1.1.0-green" alt="Version">
   <img src="https://img.shields.io/badge/Claude%20Code-Plugin-7c3aed" alt="Claude Code Plugin">
   <img src="https://img.shields.io/badge/eval-34%2F36-brightgreen" alt="Eval Score">
 </p>
@@ -133,6 +133,7 @@ Claude Code in a repo — no wizard, no prompts. A `SessionStart` hook runs
 1. Checks Backlog.md is installed and you're inside a git repo (skips otherwise)
 2. Skips repos that are already initialized — fast and silent
 3. Runs `backlog init --defaults`, disables remote ops, and seeds a demo task
+4. Keeps it private: adds `backlog/` to `.git/info/exclude` and leaves `CLAUDE.md` alone
 
 It only ever touches **git repositories**, so it never pollutes `/tmp` or your home directory.
 
@@ -141,6 +142,24 @@ It only ever touches **git repositories**, so it never pollutes `/tmp` or your h
 ```bash
 touch .loose-ends-ignore          # per repo
 export LOOSE_ENDS_NO_AUTOINIT=1   # globally (add to your shell profile)
+```
+
+### Private by default
+
+Your backlog is **your own record** of what you did and how. On a team or client repo it
+should never land in a commit, so loose-ends keeps it out of git without touching the
+project: `backlog/` goes into `.git/info/exclude` (local to your clone, never committed),
+and Backlog.md is told not to write into `CLAUDE.md`. After setup, `git status` is clean.
+
+Set up a repo before this existed? Run `bash skills/loose-ends/scripts/setup-tracker.sh`
+there once: it hides the folder and offers to remove the block an earlier init added to
+`CLAUDE.md`.
+
+**Share the backlog with your team instead** — opt in, then commit `backlog/` as usual:
+
+```bash
+touch .loose-ends-shared          # per repo (commit this file)
+export LOOSE_ENDS_SHARED=1        # globally
 ```
 
 **Backfill existing repos** in one shot:
@@ -159,6 +178,7 @@ Want custom config (task prefix, Definition of Done, web port)? Run the interact
 ## Features
 
 - **Zero-config auto-setup** — a SessionStart hook initializes Backlog.md the first time you open a repo. No wizard, no prompts
+- **Private by default** — your backlog stays out of git and the project's files stay untouched; sharing with a team is one opt-in away
 - **Auto-detects intent** — feature request, bug report, status check, task completion, decomposition
 - **Logs bugs immediately** — even mid-task, even mid-sentence. The core guarantee: open issues never evaporate
 - **Session continuity** — loads board state at every session start so context is reloaded, not guessed

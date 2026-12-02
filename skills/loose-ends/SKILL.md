@@ -29,6 +29,11 @@ resources, and adds the *discipline* that keeps usage consistent and complete.
    and `Done` only when its acceptance criteria and Definition of Done are genuinely met.
 4. **Drive Backlog.md through its commands/MCP, never by hand-editing files** under the
    `backlog/` folder. Hand edits corrupt field metadata.
+5. **The backlog is private by default.** It is this developer's own record of what was
+   done and how, kept out of git via `.git/info/exclude`. Never `git add` or commit the
+   `backlog/` folder, and never let setup modify the project's `CLAUDE.md` or `.gitignore`
+   — unless the repo is in shared mode (a `.loose-ends-shared` file exists, or `backlog/`
+   is already tracked by git).
 
 ## At the start of every session (or when resuming work)
 
@@ -42,9 +47,17 @@ must not be skipped, even when you are eager to jump to the board:
 
    ```bash
    backlog init "$(basename "$PWD")" --defaults \
-     --agent-instructions claude --integration-mode cli --zero-padded-ids 2
+     --agent-instructions none --integration-mode cli --zero-padded-ids 2
    backlog config set remoteOperations false   # silences the no-remote warning
+   # keep the backlog private: local-only ignore, never committed
+   grep -qxF 'backlog/' "$(git rev-parse --git-path info/exclude)" 2>/dev/null \
+     || echo 'backlog/' >> "$(git rev-parse --git-path info/exclude)"
    ```
+
+   `--agent-instructions none` keeps Backlog.md from writing into the project's
+   `CLAUDE.md`; this skill already supplies that guidance. Afterwards `git status` must
+   show nothing from Backlog.md. Only in shared mode (see the contract) use
+   `--agent-instructions claude` and skip the exclude line.
 
    Then seed a demo task so the board is not empty on first open:
 
@@ -138,6 +151,9 @@ To see a feature's open bugs: `backlog task list -l bug --plain` filtered by its
 ## Guardrails
 
 - Never hand-edit files under `backlog/`; use commands or the MCP so metadata stays valid.
+- In private mode (the default), never stage or commit `backlog/`, and if you notice it or
+  a Backlog.md block in `CLAUDE.md` showing up in `git status`, tell the user and offer to
+  run `scripts/setup-tracker.sh`, which hides the folder and removes the block.
 - Keep the human in the loop at natural checkpoints: task breakdown, implementation plan,
   and before marking Done. Surface, don't decide silently.
 - If asked to "handle the backlog" or "do the tasks," that authorizes reading and working
