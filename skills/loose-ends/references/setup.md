@@ -7,6 +7,35 @@ When loose-ends is installed as a plugin, a `SessionStart` hook runs
 you open Claude Code in a git repo, it silently runs `backlog init --defaults`, disables
 remote operations, and seeds a demo task. Already-initialized repos are skipped instantly.
 
+## Private by default
+
+loose-ends treats the backlog as **your own record**: what you did in this repo and how.
+In a team or client repository it must not show up in anyone else's `git status`, so by
+default every setup path (the hook, `setup-tracker.sh`, `setup-all-projects.sh`, and the
+skill itself):
+
+- runs `backlog init` with `--agent-instructions none`, so the project's `CLAUDE.md` is
+  not modified (the skill already carries that guidance);
+- adds `backlog/` to `.git/info/exclude`, a local-only ignore file that is never
+  committed, so the project's `.gitignore` is not touched either.
+
+After setup, `git status` shows nothing from loose-ends or Backlog.md.
+
+**Already set up before this existed?** Run `bash scripts/setup-tracker.sh` in the repo.
+It hides the existing `backlog/` folder and offers to remove the Backlog.md block that an
+earlier init appended to `CLAUDE.md` (only if that block was never committed).
+
+**Want to share the backlog with your team instead?** Opt in:
+
+```bash
+touch .loose-ends-shared          # per repo (commit this file)
+export LOOSE_ENDS_SHARED=1        # globally
+```
+
+In shared mode nothing is excluded, `backlog init` writes its agent instructions to
+`CLAUDE.md`, and you commit `backlog/` like any other project file. A repo where
+`backlog/` is already tracked by git is always left alone.
+
 Guards: it only acts inside a git work tree and only when `backlog` is installed.
 
 Opt out:
@@ -40,9 +69,12 @@ The loose-ends skill detects an uninitialized repo and runs this one-shot, **no 
 ```bash
 cd /path/to/repo
 backlog init "$(basename "$PWD")" --defaults \
-  --agent-instructions claude --integration-mode cli --zero-padded-ids 2
+  --agent-instructions none --integration-mode cli --zero-padded-ids 2
 backlog config set remoteOperations false   # silences the no-remote warning
+echo 'backlog/' >> "$(git rev-parse --git-path info/exclude)"   # keep it private
 ```
+
+(Shared mode: use `--agent-instructions claude` and skip the last line.)
 
 Add `--no-git` for non-code / local-only projects. The `--defaults` flag accepts sensible
 values for every advanced setting; tweak any of them later with `backlog config set <key>`.
@@ -76,7 +108,9 @@ Claude Code. For other agents: `codex mcp add backlog -- backlog mcp start`,
 If your setup can't set the MCP working directory, configure it manually with
 `BACKLOG_CWD=/absolute/path/to/repo` (or args `["mcp","start","--cwd","/abs/path"]`).
 
-## 4. CLAUDE.md hook (only needed if you added the MCP manually)
+## 4. CLAUDE.md hook (shared mode only, and only if you added the MCP manually)
+
+In private mode skip this step: it changes a file the project tracks.
 
 `backlog init` adds agent instructions for you. If you wired the MCP by hand instead,
 add this to the repo's `CLAUDE.md` so every session is anchored:
